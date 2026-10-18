@@ -1,0 +1,297 @@
+{
+  "threshold": 0.92,
+  "margin": 0.06,
+  "queries": 11,
+  "known_queries": 8,
+  "unknown_queries": 3,
+  "automatic_assignments": 0,
+  "wrong_assignments": 0,
+  "wrong_known_assignments": 0,
+  "unknown_false_assignments": 0,
+  "manual_review": 0,
+  "no_automatic_assignment": 11,
+  "known_matched_correctly": 0,
+  "unknown_rejected": 3,
+  "automatic_precision": null,
+  "automatic_coverage": 0.0,
+  "known_correct_match_rate": 0.0,
+  "unknown_false_assignment_rate": 0.0,
+  "no_automatic_assignment_rate": 1.0,
+  "rows": [
+    {
+      "path": "images/IMG_4349.jpeg",
+      "expected": "bag_1",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_3",
+          "score": 0.7754
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7468
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7139
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.5171
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4350.jpeg",
+      "expected": "bag_1",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_1",
+          "score": 0.794
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7563
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.747
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6624
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4347.jpeg",
+      "expected": "bag_2",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.741
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.7238
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.6964
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.5881
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4348.jpeg",
+      "expected": "bag_2",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7906
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.7672
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7666
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.7386
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4352.jpeg",
+      "expected": "bag_3",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7747
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7659
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.7105
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6483
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4353.jpeg",
+      "expected": "bag_3",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_3",
+          "score": 0.7877
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7433
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7418
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6284
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4355.jpeg",
+      "expected": "bag_4",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_3",
+          "score": 0.724
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.6988
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6847
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.6812
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4356.jpeg",
+      "expected": "bag_4",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7476
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7048
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.7025
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.5729
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4357.jpeg",
+      "expected": null,
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.8224
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7747
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6341
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.5581
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4358.jpeg",
+      "expected": null,
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.846
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7899
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6927
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.5552
+        }
+      ],
+      "wrong_assignment": false
+    },
+    {
+      "path": "images/IMG_4359.jpeg",
+      "expected": null,
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7627
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7502
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.661
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.4842
+        }
+      ],
+      "wrong_assignment": false
+    }
+  ]
+}

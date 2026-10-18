@@ -1,0 +1,66 @@
+{
+  "references": [
+    {
+      "bag_id": "bag_1",
+      "path": "images/IMG_4345.jpeg"
+    },
+    {
+      "bag_id": "bag_2",
+      "path": "images/IMG_4346.jpeg"
+    },
+    {
+      "bag_id": "bag_3",
+      "path": "images/IMG_4351.jpeg"
+    },
+    {
+      "bag_id": "bag_4",
+      "path": "images/IMG_4354.jpeg"
+    }
+  ],
+  "queries": [
+    {
+      "bag_id": "bag_1",
+      "path": "images/IMG_4349.jpeg"
+    },
+    {
+      "bag_id": "bag_1",
+      "path": "images/IMG_4350.jpeg"
+    },
+    {
+      "bag_id": "bag_2",
+      "path": "images/IMG_4347.jpeg"
+    },
+    {
+      "bag_id": "bag_2",
+      "path": "images/IMG_4348.jpeg"
+    },
+    {
+      "bag_id": "bag_3",
+      "path": "images/IMG_4352.jpeg"
+    },
+    {
+      "bag_id": "bag_3",
+      "path": "images/IMG_4353.jpeg"
+    },
+    {
+      "bag_id": "bag_4",
+      "path": "images/IMG_4355.jpeg"
+    },
+    {
+      "bag_id": "bag_4",
+      "path": "images/IMG_4356.jpeg"
+    },
+    {
+      "bag_id": null,
+      "path": "images/IMG_4357.jpeg"
+    },
+    {
+      "bag_id": null,
+      "path": "images/IMG_4358.jpeg"
+    },
+    {
+      "bag_id": null,
+      "path": "images/IMG_4359.jpeg"
+    }
+  ]
+}

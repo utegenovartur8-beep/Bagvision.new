@@ -1,0 +1,485 @@
+{
+  "threshold": 0.8,
+  "margin": 0.06,
+  "engine": {
+    "name": "DINOv2 small · нейросетевое сопоставление",
+    "neural": true,
+    "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+    "device": "cpu",
+    "detector": "mobile",
+    "automatic_matching": false,
+    "detail": "Экспериментальная модель; сходство не является вероятностью."
+  },
+  "queries": 11,
+  "known_queries": 8,
+  "unknown_queries": 3,
+  "automatic_assignments": 0,
+  "wrong_assignments": 0,
+  "wrong_known_assignments": 0,
+  "unknown_false_assignments": 0,
+  "manual_review": 6,
+  "no_automatic_assignment": 11,
+  "known_matched_correctly": 0,
+  "unknown_rejected": 1,
+  "automatic_precision": null,
+  "automatic_coverage": 0.0,
+  "known_correct_match_rate": 0.0,
+  "unknown_false_assignment_rate": 0.0,
+  "no_automatic_assignment_rate": 1.0,
+  "known_first_candidate_correct": 5,
+  "known_first_candidate_rate": 0.625,
+  "median_query_seconds": 0.6728,
+  "rows": [
+    {
+      "path": "images/IMG_4349.jpeg",
+      "expected": "bag_1",
+      "assigned": null,
+      "decision": "ambiguous",
+      "candidates": [
+        {
+          "bag_id": "bag_1",
+          "score": 0.8539
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.8497
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.773
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.7134
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.7262,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "suitcase",
+        "detection_score": 0.8729,
+        "rotation": 0,
+        "crop_box": [
+          195,
+          0,
+          1216,
+          960
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4350.jpeg",
+      "expected": "bag_1",
+      "assigned": null,
+      "decision": "ambiguous",
+      "candidates": [
+        {
+          "bag_id": "bag_1",
+          "score": 0.8469
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7085
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6629
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6207
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.5945,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.7591,
+        "rotation": 0,
+        "crop_box": [
+          0,
+          33,
+          1096,
+          917
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4347.jpeg",
+      "expected": "bag_2",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7705
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.588
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.5433
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.4814
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.7421,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.9633,
+        "rotation": 270,
+        "crop_box": [
+          137,
+          30,
+          960,
+          1254
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4348.jpeg",
+      "expected": "bag_2",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.8791
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7089
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6439
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.5875
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.6842,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": true,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.9212,
+        "rotation": 0,
+        "crop_box": [
+          46,
+          0,
+          1270,
+          939
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4352.jpeg",
+      "expected": "bag_3",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7135
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.6961
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6661
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6404
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.6219,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.864,
+        "rotation": 0,
+        "crop_box": [
+          5,
+          91,
+          797,
+          1244
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4353.jpeg",
+      "expected": "bag_3",
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_1",
+          "score": 0.7935
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.7693
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7361
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.7044
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.6728,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.7737,
+        "rotation": 0,
+        "crop_box": [
+          0,
+          46,
+          664,
+          1222
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4355.jpeg",
+      "expected": "bag_4",
+      "assigned": null,
+      "decision": "ambiguous",
+      "candidates": [
+        {
+          "bag_id": "bag_1",
+          "score": 0.8186
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.8175
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.761
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6078
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.8311,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.9432,
+        "rotation": 0,
+        "crop_box": [
+          0,
+          0,
+          818,
+          1280
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4356.jpeg",
+      "expected": "bag_4",
+      "assigned": null,
+      "decision": "ambiguous",
+      "candidates": [
+        {
+          "bag_id": "bag_4",
+          "score": 0.8287
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.8183
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7414
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6408
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.7636,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.8862,
+        "rotation": 180,
+        "crop_box": [
+          237,
+          0,
+          839,
+          1162
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4357.jpeg",
+      "expected": null,
+      "assigned": null,
+      "decision": "ambiguous",
+      "candidates": [
+        {
+          "bag_id": "bag_4",
+          "score": 0.8154
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.8001
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7853
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.7248
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.62,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.8693,
+        "rotation": 90,
+        "crop_box": [
+          23,
+          108,
+          960,
+          1168
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4358.jpeg",
+      "expected": null,
+      "assigned": null,
+      "decision": "unknown",
+      "candidates": [
+        {
+          "bag_id": "bag_2",
+          "score": 0.7494
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7353
+        },
+        {
+          "bag_id": "bag_4",
+          "score": 0.6913
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6362
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.6725,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "backpack",
+        "detection_score": 0.9367,
+        "rotation": 270,
+        "crop_box": [
+          118,
+          18,
+          866,
+          1268
+        ]
+      }
+    },
+    {
+      "path": "images/IMG_4359.jpeg",
+      "expected": null,
+      "assigned": null,
+      "decision": "ambiguous",
+      "candidates": [
+        {
+          "bag_id": "bag_4",
+          "score": 0.8065
+        },
+        {
+          "bag_id": "bag_2",
+          "score": 0.7842
+        },
+        {
+          "bag_id": "bag_1",
+          "score": 0.7648
+        },
+        {
+          "bag_id": "bag_3",
+          "score": 0.6911
+        }
+      ],
+      "wrong_assignment": false,
+      "elapsed_seconds": 0.6431,
+      "object": {
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:rotation-pool-v1",
+        "object_found": true,
+        "multiple_objects": false,
+        "crop_method": "detector",
+        "object_class": "suitcase",
+        "detection_score": 0.8559,
+        "rotation": 270,
+        "crop_box": [
+          39,
+          0,
+          960,
+          1280
+        ]
+      }
+    }
+  ]
+}
