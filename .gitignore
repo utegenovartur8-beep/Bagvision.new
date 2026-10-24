@@ -17,6 +17,7 @@ credentials.json
 *.pfx
 
 # Developer environment and caches
+.tools/
 .agents/
 .codex/
 .venv/
@@ -83,3 +84,9 @@ bagvision-models-offline/
 *.[aA][vV][iI][fF]
 *.sql
 *.dump
+
+# Supplied photo transfer bundle; never publish personal/media archives
+bagvision-gallery.zip
+
+# Schema-only Supabase migrations (no data)
+!deploy/vercel-probe/migrations/*.sql

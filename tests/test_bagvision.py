@@ -35,9 +35,11 @@ class FakeSocket:
         self.output.extend(data)
 
 
-def http(store, method, path, token=None, payload=None):
+def http(store, method, path, token=None, payload=None, cookie=None, mode="user"):
     body = json.dumps(payload).encode() if payload is not None else b''
     headers = [f'{method} {path} HTTP/1.0', 'Host: 127.0.0.1:8000', 'Content-Type: application/json', f'Content-Length: {len(body)}']
+    headers.append('X-BagVision-Mode: '+mode)
+    if cookie:headers.append('Cookie: '+cookie)
     if token:
         headers.append('Authorization: Bearer ' + token)
     socket = FakeSocket(('\r\n'.join(headers)+'\r\n\r\n').encode()+body)
@@ -52,7 +54,7 @@ class BagVisionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.path = Path(self.tmp.name)/'state.sqlite3'
-        self.store = Store(self.path)
+        self.store = Store(self.path, seed_demo=True)
         self.p = self.store.session(self.store.login('passenger')['token'])
         self.q = self.store.session(self.store.login('other')['token'])
         self.staff = self.store.session(self.store.login('staff')['token'])
@@ -253,10 +255,10 @@ class BagVisionTests(unittest.TestCase):
     def test_http_access_and_static_dispatch_without_network(self):
         code,data,_=http(self.store,'GET','/api/state')
         self.assertEqual(code,401)
-        code,data,_=http(self.store,'GET','/api/state',self.p['token'])
-        self.assertEqual(code,200);self.assertEqual(len(data['bags']),2)
+        code,data,_=http(self.store,'GET','/api/state',self.store.login('workspace')['token'])
+        self.assertEqual(code,401)
         self.assertEqual(http(self.store,'GET','/api/bags/DEMO-003',self.p['token'])[0],404)
-        self.assertEqual(http(self.store,'POST','/api/demo',self.p['token'],{'command':'reset'})[0],403)
+        self.assertEqual(http(self.store,'POST','/api/demo',self.p['token'],{'command':'reset'})[0],404)
         code,data,headers=http(self.store,'GET','/')
         self.assertEqual(code,200);self.assertIn(b'BagVision',data);self.assertIn(b'Content-Security-Policy',headers)
         self.assertEqual(http(self.store,'GET','/../../backend/store.py')[0],404)
@@ -298,19 +300,21 @@ class BagVisionTests(unittest.TestCase):
         with self.assertRaises(DomainError): self.act(alert['id'],'close')
 
     def test_http_mutations_photos_and_malformed_requests(self):
-        code,login,_=http(self.store,'POST','/api/demo/login',payload={'profile':'staff'})
+        from http.cookies import SimpleCookie
+        code,login,headers=http(self.store,'POST','/api/session',payload={})
+        self.assertEqual((code,login),(200,{'guest':True}))
+        line=next(h.decode().split(': ',1)[1] for h in headers.split(b'\r\n') if h.lower().startswith(b'set-cookie:'))
+        parsed=SimpleCookie(line);cookie='bv_guest='+parsed['bv_guest'].value
+        self.assertIn('HttpOnly',line)
+        self.assertEqual(http(self.store,'POST','/api/demo/login',payload={'profile':'staff'})[0],404)
+        self.assertEqual(http(self.store,'POST','/api/user/bags',payload={'images':[]},cookie=cookie)[0],400)
+        code,created,_=http(self.store,'POST','/api/user/bags',payload={'event_id':self.key(),'name':'Private','images':[photo()]},cookie=cookie)
         self.assertEqual(code,200)
-        code,_,_=http(self.store,'POST','/api/demo/login',payload={'profile':[]})
-        self.assertEqual(code,400)
-        self.assertEqual(http(self.store,'POST','/api/bags',self.p['token'],{'name':'abc','flight':[],'images':[]})[0],400)
-        self.assertEqual(http(self.store,'POST','/api/observations',login['token'],{'zone':[]})[0],400)
-        code,created,_=http(self.store,'POST','/api/bags',self.p['token'],{'event_id':self.key(),'name':'Настоящая загрузка','flight':'BV101','images':[photo()]})
+        code,bag,_=http(self.store,'GET','/api/user/bags/'+created['bag_id'],cookie=cookie)
         self.assertEqual(code,200)
-        photo_id=next(b for b in self.store.snapshot(self.p)['bags'] if b['id']==created['bag_id'])['photos'][0]
-        code,raw,_=http(self.store,'GET',f'/api/photos/{photo_id}',self.p['token'])
-        self.assertEqual(code,200);self.assertTrue(raw.startswith(b'\xff\xd8'))
-        self.assertEqual(http(self.store,'GET',f'/api/photos/{photo_id}',self.q['token'])[0],404)
-        self.assertEqual(http(self.store,'POST','/api/actions',self.p['token'],{})[0],403)
+        self.assertEqual(http(self.store,'GET','/api/photos/'+bag['photos'][0],cookie=cookie)[0],200)
+        self.assertEqual(http(self.store,'GET','/api/photos/'+bag['photos'][0],self.p['token'])[0],401)
+        self.assertEqual(http(self.store,'POST','/api/admin/actions',payload={},cookie=cookie)[0],401)
 
     def test_database_integrity_after_mixed_events_and_reset(self):
         self.register();self.observation();self.store.demo_control({'command':'ambiguous'},self.staff)

@@ -2,6 +2,7 @@
 import base64
 import binascii
 import io
+import hashlib
 import warnings
 
 import numpy as np
@@ -28,13 +29,19 @@ def decode_photo(item, extractor=None):
                 if source.format not in ("JPEG", "PNG", "WEBP") or source.width * source.height > MAX_PIXELS:
                     raise ValueError("Недопустимый формат или разрешение: максимум 16 мегапикселей.")
                 im = ImageOps.exif_transpose(source).convert("RGB")
+                original_size=[source.width,source.height]
+                orientation=source.getexif().get(274,1)
                 im.thumbnail((1280, 1280))
                 im.load()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, Image.DecompressionBombWarning):
         raise ValueError("Повреждённое или слишком большое изображение.") from None
     out = io.BytesIO()
     im.save(out, "JPEG", quality=88)
-    return out.getvalue(), (extractor or descriptor)(im)
+    data=out.getvalue();features=dict((extractor or descriptor)(im))
+    features['image']={'input_sha256':hashlib.sha256(raw).hexdigest(),'stored_sha256':hashlib.sha256(data).hexdigest(),
+                       'original_size':original_size,'processed_size':[im.width,im.height],
+                       'exif_orientation':orientation if isinstance(orientation,int) else None}
+    return data,features
 
 
 def descriptor(im):

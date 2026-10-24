@@ -1,0 +1,7 @@
+# CPU wheels are installed separately from the official PyTorch index in Dockerfile.
+numpy==2.2.6
+Pillow==11.3.0
+transformers==4.57.6
+huggingface-hub==0.36.2
+safetensors==0.8.0
+tokenizers==0.22.2

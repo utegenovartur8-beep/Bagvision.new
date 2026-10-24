@@ -13,6 +13,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 from .vision import descriptor
 from .engines import BasicEngine
+from .product import ProductMixin
 
 ZONES = [
     {"id": "checkin", "name": "Приём багажа", "short": "Приём", "kind": "accepted"},
@@ -34,8 +35,8 @@ class DomainError(Exception):
         self.message, self.status = message, status
 
 
-class Store:
-    def __init__(self, path, engine=None):
+class Store(ProductMixin):
+    def __init__(self, path, engine=None, seed_demo=False):
         self.engine = engine or BasicEngine()
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.path = str(path)
@@ -84,7 +85,9 @@ class Store:
             self.set_meta(db, 'settings', settings)
             self.set_meta(db, 'matching_engine', self.engine.signature)
             if not self.get_meta(db, "demo"):
-                self.seed(db)
+                self.set_meta(db, "demo", {"clock": time.time(), "running": False, "next_step": 0})
+                if seed_demo:  # Explicit test/developer fixture only; never normal startup.
+                    self.seed(db)
             # Rebuild references atomically on engine/model changes. Keep observations/history intact.
             for photo in db.execute('SELECT id,data,features FROM photos WHERE bag_id IS NOT NULL AND demo=0').fetchall():
                 if not self.engine.compatible(json.loads(photo['features'])):
@@ -140,10 +143,10 @@ class Store:
 
     @staticmethod
     def latest(db, bag_id):
-        return db.execute("SELECT * FROM observations WHERE bag_id=? ORDER BY ts DESC, rowid DESC LIMIT 1", (bag_id,)).fetchone()
+        return db.execute("SELECT * FROM observations WHERE bag_id=? AND result IN ('confirmed','matched') ORDER BY ts DESC, rowid DESC LIMIT 1", (bag_id,)).fetchone()
 
     def login(self, profile):
-        profiles = {"passenger": ("passenger", "p1"), "other": ("passenger", "p2"), "staff": ("staff", "employee-demo")}
+        profiles = {"passenger": ("passenger", "p1"), "other": ("passenger", "p2"), "staff": ("staff", "employee-demo"), "workspace": ("staff", "presentation")}
         if not isinstance(profile, str) or profile not in profiles:
             raise DomainError("Неизвестный тестовый профиль.")
         token = secrets.token_urlsafe(32)
@@ -151,13 +154,13 @@ class Store:
         with self.db() as db:
             db.execute("DELETE FROM sessions WHERE expires < ?", (time.time(),))
             db.execute("INSERT INTO sessions VALUES(?,?,?,?)", (token, role, owner, time.time() + 86400))
-        return {"token": token, "role": role, "owner": owner, "profile": profile}
+        return {"token": token, "role": role, "owner": owner, "workspace": True} if profile == "workspace" else {"token": token, "role": role, "owner": owner, "profile": profile}
 
     def session(self, token):
         with self.db() as db:
             row = db.execute("SELECT * FROM sessions WHERE token=? AND expires>?", (token, time.time())).fetchone()
         if not row:
-            raise DomainError("Выберите тестовый профиль заново.", 401)
+            raise DomainError("Откройте рабочее пространство заново.", 401)
         return dict(row)
 
     @staticmethod
@@ -205,8 +208,8 @@ class Store:
         db.execute("UPDATE bags SET watch=0 WHERE demo=1")
 
     def register(self, payload, session):
-        if session["role"] != "passenger":
-            raise DomainError("Перейдите в профиль пассажира для регистрации.", 403)
+        if session["role"] != "passenger" and not (session["role"] == "staff" and session["owner"] == "presentation"):
+            raise DomainError("Регистрация недоступна в этой сессии.", 403)
         name = payload.get("name", "").strip() if isinstance(payload.get("name"), str) else ""
         if not 2 <= len(name) <= 80 or not isinstance(payload.get("flight"), str) or payload.get("flight") not in {f["id"] for f in FLIGHTS}:
             raise DomainError("Укажите название длиной 2–80 символов и доступный рейс.")
@@ -264,7 +267,7 @@ class Store:
             self.alert(db, bag_id, obs_id, "route", f"Назначена {wanted}. Багаж обнаружен: {actual}.", bag["demo"])
         # Check intermediate stages only when there is evidence at a later zone.
         index = expected.index(obs["zone"]) if obs["zone"] in expected else 0
-        seen = {r[0] for r in db.execute("SELECT zone FROM observations WHERE bag_id=? AND ts<=?", (bag_id, obs["ts"]))}
+        seen = {r[0] for r in db.execute("SELECT zone FROM observations WHERE bag_id=? AND result IN ('confirmed','matched') AND ts<=?", (bag_id, obs["ts"]))}
         missing = [z for z in expected[:index] if z not in seen]
         if missing:
             names = ", ".join(next(z["short"] for z in ZONES if z["id"] == k) for k in missing)
@@ -299,11 +302,20 @@ class Store:
                         "candidates": json.loads(previous["candidates"]), "duplicate": True}
             try:
                 data, features = self.engine.decode(payload.get("image"))
+                if self.engine.neural and payload.get('region') is not None:
+                    features = {**self.engine.extract_region(data,payload['region']), 'image':features.get('image',{}), 'region':payload['region']}
+                elif self.engine.neural and features.get('multiple_objects'):
+                    return {'selection_required':True,'regions':features.get('regions',[]),'candidates':[]}
             except ValueError as e:
                 raise DomainError(str(e)) from None
-            refs = [(r["bag_id"], json.loads(r["features"])) for r in db.execute("SELECT bag_id,features FROM photos WHERE bag_id IS NOT NULL AND demo=0")]
+            refs = [(r["bag_id"], json.loads(r["features"])) for r in db.execute("SELECT p.bag_id,p.features FROM photos p JOIN bags b ON b.id=p.bag_id WHERE p.demo=0 AND b.owner NOT LIKE 'guest:%'")]
+            if session["owner"].startswith("admin:"): refs=self.references(db)
             settings = self.get_meta(db, "settings")
             result, candidates = self.engine.retrieve(features, refs, settings["threshold"], settings["margin"])
+            # The presentation workspace always requires a human decision, including
+            # an explicitly selected local basic-engine run. Scoring/thresholds stay unchanged.
+            if (session["owner"] == "presentation" or session["owner"].startswith("admin:")) and result == "matched":
+                result = "ambiguous"
             bag_id = candidates[0]["bag_id"] if result == "matched" else None
             photo_id = self.add_photo(db, None, data, features, False)
             obs_id = self.insert_observation(db, payload, bag_id, result, candidates, photo_id, False, digest)
@@ -336,6 +348,9 @@ class Store:
                 if alert["kind"] != "identity" or obs["bag_id"] or obs["result"] == "rejected":
                     raise DomainError("Подтверждённую личность нельзя менять этим действием.", 409)
                 bag = self.allowed_bag(db, payload.get("bag_id"), session)
+                if session["owner"].startswith("admin:"):
+                    self.catalog_bag(db, bag["id"])
+                    if not bag["flight"]: raise DomainError("Сначала назначьте рейс объекту каталога.")
                 if bool(bag["demo"]) != bool(obs["demo"]):
                     raise DomainError("Симуляция и реальные фотографии проверяются отдельно.")
                 bag_id = bag["id"]
@@ -384,12 +399,17 @@ class Store:
                 note = "Предупреждение закрыто. " + note
             else:
                 raise DomainError("Неизвестное действие сотрудника.")
+            # One workspace decision completes its own task atomically. Route incidents
+            # remain independent when identity is confirmed.
+            if (session["owner"] == "presentation" or session["owner"].startswith("admin:")) and kind in ("confirm", "unknown", "restore"):
+                db.execute("UPDATE alerts SET state='closed',closed=? WHERE id=?",
+                           (self.now(db, alert["demo"]), alert["id"]))
             action_id = self.action(db, session, kind, bag_id, alert["id"], obs_id, note, alert["demo"], key, digest)
             return {"action_id": action_id}
 
     def sweep(self, db):
         wait = self.get_meta(db, "settings")["wait_seconds"]
-        for bag in db.execute("SELECT * FROM bags WHERE watch=1").fetchall():
+        for bag in db.execute("SELECT * FROM bags WHERE watch=1 AND owner!='presentation' AND owner NOT LIKE 'guest:%' AND owner!='catalog'").fetchall():
             latest = self.latest(db, bag["id"])
             if not latest or latest["zone"] == self.flight(bag)["aircraft"]:
                 continue
@@ -495,9 +515,9 @@ class Store:
                     raise DomainError("Фотография не найдена.", 404)
             return photo["data"]
 
-    def snapshot(self, session):
+    def snapshot(self, session, sweep=True):
         with self.db() as db:
-            self.sweep(db)
+            if sweep:self.sweep(db)
             bags = [dict(r) for r in db.execute("SELECT * FROM bags ORDER BY created,id") if session["role"] == "staff" or r["owner"] == session["owner"]]
             bag_ids = {b["id"] for b in bags}
             observations = []

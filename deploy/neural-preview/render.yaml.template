@@ -1,0 +1,17 @@
+# NOT APPROVED FOR CREATION: paid plan; requires explicit cost approval.
+# Only use in the NEW private bagvision-neural-preview repository.
+services:
+  - type: web
+    name: bagvision-neural-preview
+    runtime: docker
+    branch: main
+    plan: 1c-2g
+    numInstances: 1
+    autoDeployTrigger: "off"
+    dockerfilePath: ./deploy/neural-preview/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+# No disk or external database: each process starts a new synthetic demo.

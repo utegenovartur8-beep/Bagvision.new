@@ -1,0 +1,21 @@
+{
+  "measurement": "Local installed packages, not a built Vercel function; versions differ from deployment pins.",
+  "packages_bytes": {
+    "torch": 765753513,
+    "torchvision": 5913801,
+    "transformers": 107149988,
+    "numpy": 40565804,
+    "PIL": 6871647,
+    "safetensors": 1343105,
+    "tokenizers": 10386515,
+    "huggingface_hub": 4536979
+  },
+  "selected_packages_total_bytes": 942521352,
+  "weight_files_bytes": {
+    "mobile-detector.pth": 77844807,
+    "dinov2-small/preprocessor_config.json": 436,
+    "dinov2-small/model.safetensors": 88249960,
+    "dinov2-small/config.json": 547
+  },
+  "weights_total_bytes": 166095750
+}

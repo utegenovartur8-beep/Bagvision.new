@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": "python3 download_weights.py",
+  "functions": {
+    "app.py": {
+      "maxDuration": 300,
+      "includeFiles": "models/**",
+      "excludeFiles": "{__pycache__/**,**/__pycache__/**,README.md}"
+    }
+  }
+}

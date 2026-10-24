@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BagVision — поиск сумок</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/demo.js"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">BV<span>BagVision</span></a><span class="badge">Нейросетевая демонстрация</span></header>
+<main>
+  <section class="intro"><span class="eyebrow">ВИЗУАЛЬНЫЙ ПОИСК БАГАЖА</span><h1>Та же сумка.<br>Другой ракурс.</h1><p>Добавьте эталоны, сравните новый снимок и подтвердите решение после визуальной проверки.</p></section>
+  <div id="storage-message" class="notice" role="status"></div>
+  <div class="layout">
+    <aside class="panel gallery-panel">
+      <div class="section-head"><h2><span class="step">1</span> Галерея эталонов</h2><span id="gallery-count">0 / 12</span></div>
+      <button id="load-examples" class="button secondary">Добавить 3 синтетических примера</button>
+      <p class="hint">Нарисованные чемоданы для проверки сценария. Их признаки вычислит настоящая нейросеть.</p>
+      <form id="reference-form">
+        <label for="reference-name">Название сумки</label><input id="reference-name" maxlength="80" placeholder="Например, синий чемодан" required>
+        <label class="file-label" for="reference-file">Выбрать эталонную фотографию<input id="reference-file" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+        <img id="reference-preview" class="reference-preview" alt="Выбранный эталон" hidden>
+        <button id="add-reference" class="button primary" type="submit">Добавить эталон</button>
+      </form>
+      <div id="gallery" class="gallery" aria-live="polite"></div>
+      <p class="privacy">Галерея, фотографии и решения хранятся в этом браузере. Для расчёта признаков фото отправляется серверу. Сервер галерею и загрузки не сохраняет.</p>
+      <button id="clear-local" class="text-button danger">Очистить данные этого браузера</button>
+    </aside>
+    <div class="workspace">
+      <section class="panel">
+        <h2><span class="step">2</span> Найти похожую сумку</h2>
+        <label class="upload" for="query-file"><strong>Выбрать новый снимок</strong><span>JPEG, PNG или WebP · до 16 Мп</span><input id="query-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+        <div class="sample-actions"><span>Или взять рисунок:</span><button id="sample-known" class="chip">Синий чемодан · другой вид</button><button id="sample-unknown" class="chip">Красный рюкзак · неизвестный</button></div>
+        <img id="query-preview" class="query-preview" alt="Новый снимок для поиска" hidden>
+        <button id="search" class="button primary search-button" disabled>Найти кандидатов</button>
+        <p class="hint">Первый вызов может занять больше времени: сервер загружает модели. Если галерея пуста, начните с примеров слева.</p>
+      </section>
+      <div id="progress" class="progress" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="progress-text"></span></div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <section id="results" class="panel" hidden>
+        <h2><span class="step">3</span> Сравните фотографии</h2>
+        <p class="hint">До пяти наиболее похожих эталонов. Выберите фотографию кандидата перед подтверждением.</p>
+        <p id="engine-info" class="engine"></p><p id="timing" class="hint"></p>
+        <p class="notice">Сходство не является вероятностью правильного ответа. Даже высокий балл требует визуальной проверки сотрудником.</p>
+        <p id="query-warning" class="warning" hidden></p>
+        <div class="comparison"><figure class="query-card"><img id="result-query" alt="Искомая сумка"><figcaption>Новый снимок</figcaption></figure><div id="candidates" class="candidates"></div></div>
+        <div class="decision-actions"><button id="confirm-match" class="button primary" disabled>Подтвердить совпадение</button><button id="mark-unknown" class="button secondary">Неизвестная сумка</button></div>
+        <p id="decision" class="decision" role="status"></p>
+      </section>
+      <section class="panel"><h2>Последние результаты</h2><p class="hint">До пяти поисков в этом браузере. Решения не публикуются.</p><div id="history"></div></section>
+    </div>
+  </div>
+</main>
+<footer>BagVision · DINOv2 small на CPU · подтверждение человеком</footer>
+</body>
+</html>

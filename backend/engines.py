@@ -1,5 +1,6 @@
 """Explicit interchangeable image engines. Neural dependencies are optional."""
 import math
+import io
 import threading
 from pathlib import Path
 
@@ -13,6 +14,19 @@ MODEL_REVISIONS = {
     'base': ('facebook/dinov2-base', 'f9e44c814b77203eaa57a6bdbbd535f21ede1415'),
 }
 MODEL_ROOT = Path(__file__).resolve().parent.parent / 'models'
+
+
+def region_bounds(region, size):
+    if (not isinstance(region,list) or len(region)!=4 or
+        any(type(v) not in (int,float) or not math.isfinite(v) for v in region)):
+        raise ValueError('Выберите прямоугольную область сумки.')
+    x1,y1,x2,y2 = region
+    if not (0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1):
+        raise ValueError('Область должна находиться внутри фотографии.')
+    bounds = (math.floor(x1*size[0]),math.floor(y1*size[1]),math.ceil(x2*size[0]),math.ceil(y2*size[1]))
+    if bounds[2]-bounds[0]<32 or bounds[3]-bounds[1]<32:
+        raise ValueError('Выделенная сумка слишком мала. Выберите область не меньше 32 × 32 пикселей или снимите ближе.')
+    return bounds
 
 
 class BasicEngine:
@@ -136,8 +150,10 @@ class NeuralEngine:
         return features.get('signature') == self.signature
 
     def validate_reference(self, features):
-        if not features.get('object_found') or features.get('multiple_objects'):
-            raise ValueError('На эталоне нужна одна уверенно обнаруженная сумка. Снимите её целиком без других сумок.')
+        if not features.get('object_found'):
+            raise ValueError('Детектор не обнаружил сумку с необходимой уверенностью. Снимите сумку целиком при ровном освещении.')
+        if features.get('multiple_objects'):
+            raise ValueError('Детектор выделил несколько объектов. Снимите одну расправленную сумку целиком без других сумок в кадре.')
 
     def crop(self, image):
         if self.detector is None:
@@ -150,6 +166,7 @@ class NeuralEngine:
             tensors.append(self.detector_transform(small))
         predictions = self.detector(tensors)
         choices, multiple = [], False
+        regions = []
         for angle_index, prediction in enumerate(predictions):
             boxes = []
             for box, label, score in zip(prediction['boxes'], prediction['labels'], prediction['scores']):
@@ -168,8 +185,7 @@ class NeuralEngine:
                     continue
                 boxes.append((b, float(score), category))
             multiple = multiple or len(boxes) > 1
-            if boxes:
-                b, score, category = max(boxes, key=lambda item: item[1])
+            for b, score, category in boxes:
                 im = variants[angle_index]
                 width, height = tensors[angle_index].shape[-1], tensors[angle_index].shape[-2]
                 xscale, yscale = im.width / width, im.height / height
@@ -179,16 +195,45 @@ class NeuralEngine:
                           min(im.width, int(math.ceil(x2+padx))), min(im.height, int(math.ceil(y2+pady))))
                 if bounds[2] > bounds[0] and bounds[3] > bounds[1]:
                     choices.append((score, im.crop(bounds), category, angle_index*90, bounds))
+                    # Map every orientation back to the displayed, EXIF-normalized image.
+                    points = [(bounds[x]/im.width, bounds[y]/im.height) for x,y in ((0,1),(2,1),(0,3),(2,3))]
+                    inverse = (lambda x,y:(x,y), lambda x,y:(1-y,x), lambda x,y:(1-x,1-y), lambda x,y:(y,1-x))[angle_index]
+                    points = [inverse(x,y) for x,y in points]
+                    region = [min(x for x,y in points),min(y for x,y in points),max(x for x,y in points),max(y for x,y in points)]
+                    regions.append({'box':region,'score':score})
         if not choices:
             return image, {'object_found': False, 'multiple_objects': False, 'crop_method': 'full-image-fallback'}
+        unique = []
+        for candidate in sorted(regions, key=lambda r:-r['score']):
+            a = candidate['box']
+            def same_object(other):
+                b = other['box']
+                intersection = max(0,min(a[2],b[2])-max(a[0],b[0]))*max(0,min(a[3],b[3])-max(a[1],b[1]))
+                union = (a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-intersection
+                return union > 0 and intersection/union > .5
+            if not any(same_object(other) for other in unique):unique.append(candidate)
+        multiple = multiple or len(unique)>1
         score, selected, category, angle, bounds = max(choices, key=lambda item: item[0])
         return selected, {'object_found': True, 'multiple_objects': multiple, 'crop_method': 'detector',
                           'object_class': category, 'detection_score': round(score, 4),
-                          'rotation': angle, 'crop_box': list(bounds)}
+                          'rotation': angle, 'crop_box': list(bounds),
+                          'regions': [{'box':r['box'],'score':round(r['score'],4)} for r in unique]}
 
-    def extract(self, image):
+    def extract_region(self, raw, region):
+        with Image.open(io.BytesIO(raw)) as source:
+            image = ImageOps.exif_transpose(source).convert('RGB')
+        bounds = region_bounds(region, image.size)
+        return self.extract(image, region=bounds)
+
+    def extract(self, image, region=None):
         with self.lock, self.torch.inference_mode():
-            selected, info = self.crop(image)
+            if region is None:
+                selected, info = self.crop(image)
+            else:
+                selected = image.crop(region)
+                info = {'object_found':False, 'multiple_objects':False, 'manual_region':True,
+                        'crop_method':'user-region', 'crop_box':list(region), 'rotation':0}
+
             # Pool four orientations, avoiding dependence on portrait/landscape uploads.
             fill = tuple(round(value*255) for value in self.processor.image_mean)
             views = [ImageOps.pad(selected.rotate(angle, expand=True), (self.resolution, self.resolution),

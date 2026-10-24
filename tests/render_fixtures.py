@@ -10,7 +10,7 @@ from backend.store import Store
 
 def main():
     with tempfile.TemporaryDirectory() as folder:
-        store=Store(Path(folder)/'state.db')
+        store=Store(Path(folder)/'state.db', seed_demo=True)
         staff=store.session(store.login('staff')['token'])
         passenger=store.session(store.login('passenger')['token'])
         fixtures=[]

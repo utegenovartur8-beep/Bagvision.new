@@ -1,0 +1,49 @@
+{
+  "scope": "Local real models and existing installed dependencies; not Vercel build or platform cold start.",
+  "requests": [
+    {
+      "ok": true,
+      "engine": {
+        "name": "DINOv2 small · нейросетевое сопоставление",
+        "neural": true,
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:letterbox-cls-patch-v2:336",
+        "device": "cpu",
+        "detector": "mobile",
+        "automatic_matching": false,
+        "resolution": 336,
+        "detail": "Экспериментальная модель; сходство не является вероятностью."
+      },
+      "feature_dimensions": 768,
+      "build_metrics": null,
+      "feature_sha256": "7c13148e2af2cbba41de778c4f1ea6ba1e73ac4ad9457fe8c1e23767bfd3ef61",
+      "object_found": false,
+      "cold_start": true,
+      "model_initialization_seconds": 4.2515,
+      "processing_seconds": 2.1508,
+      "request_seconds": 6.4023,
+      "peak_rss_mib": 624.97
+    },
+    {
+      "ok": true,
+      "engine": {
+        "name": "DINOv2 small · нейросетевое сопоставление",
+        "neural": true,
+        "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:letterbox-cls-patch-v2:336",
+        "device": "cpu",
+        "detector": "mobile",
+        "automatic_matching": false,
+        "resolution": 336,
+        "detail": "Экспериментальная модель; сходство не является вероятностью."
+      },
+      "feature_dimensions": 768,
+      "build_metrics": null,
+      "feature_sha256": "7c13148e2af2cbba41de778c4f1ea6ba1e73ac4ad9457fe8c1e23767bfd3ef61",
+      "object_found": false,
+      "cold_start": false,
+      "model_initialization_seconds": 0.0,
+      "processing_seconds": 2.1415,
+      "request_seconds": 2.1415,
+      "peak_rss_mib": 671.97
+    }
+  ]
+}

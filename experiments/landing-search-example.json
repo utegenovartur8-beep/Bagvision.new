@@ -1,0 +1,85 @@
+{
+  "scope": "One case, real local DINOv2 small/mobile CPU. No HTTP or application writes.",
+  "selection": "IMG_4345 + IMG_4349 fixed before inference; no score-based pair selection.",
+  "identity_basis": "Existing manifest bag_1; visual check of front/lower pocket, zipper pulls, mesh side pockets, handle and stitching. No people or personal labels visible.",
+  "independent_accuracy_test": false,
+  "dataset_previously_used_in_development": true,
+  "query": {
+    "bag_id": "bag_1",
+    "path": "images/IMG_4349.jpeg",
+    "sha256": "f195d573485d33aba19d9fce779ddc9565c43c41f809b80f4bc83d4fd283f367",
+    "pixel_sha256": "bc7df24c1c37b0ae6d579320cfd338ddc7c7f724c6726466b2f4dfa7713d35de"
+  },
+  "references": [
+    {
+      "bag_id": "bag_1",
+      "path": "images/IMG_4345.jpeg",
+      "sha256": "7908d73a413b17ec4ac470aceb278a818a174b0be35e04c181b467f192673269",
+      "pixel_sha256": "78ff5828086c3f4bf57814f28353a89a9c435187c692d42a798e3f912a15bed7",
+      "stored_sha256": "a6a9830e5711f2d824da21e0700c8b4a2dfeb28025fec378419f5ecbaa0068da"
+    },
+    {
+      "bag_id": "bag_2",
+      "path": "images/IMG_4346.jpeg",
+      "sha256": "b0ecf6cd15427e345a75b05df9af251b266e2f6c1f6ad6d4ce918181c4cb575b",
+      "pixel_sha256": "d5d05206974c074c5b3ffb8dd8ee22ef5d55808be51299df90390f86833ecd8c",
+      "stored_sha256": "b05b8bf60dbbae83729048d2395565e891dc9fd73bf4d42fefee88b92ae44c09"
+    },
+    {
+      "bag_id": "bag_3",
+      "path": "images/IMG_4351.jpeg",
+      "sha256": "1558baa7a66ac372588f9fdbf98896aa60252b8bed52ff973f6ff90911061c79",
+      "pixel_sha256": "995fa0f47ff6d265cb7c59bd28f74dbff61588db00e7b6e8dac5c10edf5151eb",
+      "stored_sha256": "89f52b0ca21b46948d313f359910efa8c6b391ab949f789f2ec95898ce5e060d"
+    },
+    {
+      "bag_id": "bag_4",
+      "path": "images/IMG_4354.jpeg",
+      "sha256": "490551744ef34a764c3831edde1356ee76754c85fb5736b84f4a8f39e02ce44e",
+      "pixel_sha256": "a63cf710897ac3d823caee1201c81c55744c6e29fb1c8bf7e28a5697c9f49930",
+      "stored_sha256": "b15a57783d438aeb997d1c7b0bc57e98f007bbdd808981bd54d470a42566ab70"
+    }
+  ],
+  "model": {
+    "name": "DINOv2 small · нейросетевое сопоставление",
+    "neural": true,
+    "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:letterbox-cls-patch-v2:336",
+    "device": "cpu",
+    "detector": "mobile",
+    "automatic_matching": false,
+    "resolution": 336,
+    "detail": "Экспериментальная модель; сходство не является вероятностью."
+  },
+  "threshold": 0.8,
+  "margin": 0.06,
+  "decision": "ambiguous",
+  "object_found": true,
+  "ranked": [
+    {
+      "bag_id": "bag_1",
+      "score": 0.8922
+    },
+    {
+      "bag_id": "bag_2",
+      "score": 0.8887
+    },
+    {
+      "bag_id": "bag_4",
+      "score": 0.8189
+    },
+    {
+      "bag_id": "bag_3",
+      "score": 0.7817
+    }
+  ],
+  "expected_rank": 1,
+  "extraction_seconds": 2.211703232999753,
+  "feature_search_seconds": 0.0006555709996973746,
+  "index_objects": 4,
+  "automatic_confirmation": false,
+  "exclusion": "Index contains only the four explicit original reference files. All queries, other views, copies and recompressions are absent; no general folder/working DB import.",
+  "query_original_input_sha256_matches": 0,
+  "query_previously_reference": true,
+  "historical_reference_check": "A resized/recompressed copy of query was visually confirmed in the working catalogue by read-only inspection. That copy and all other views are excluded from the four-file index.",
+  "date": "2026-10-24"
+}

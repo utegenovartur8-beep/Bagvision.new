@@ -82,7 +82,7 @@ class NeuralBoundaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store = Store(Path(folder)/'state.sqlite3', engine=TestEngine())
             passenger = store.session(store.login('passenger')['token'])
-            staff_token = store.login('staff')['token']
+            staff_token = store.login('workspace')['token']
             staff = store.session(staff_token)
             bag = store.register({'event_id': 'register-neural-1', 'name': 'Test bag',
                                   'flight': 'BV101', 'images': [photo()]}, passenger)['bag_id']
@@ -96,7 +96,8 @@ class NeuralBoundaryTests(unittest.TestCase):
                            'bag_id': bag, 'alert_id': alert['id']}, staff)
             self.assertTrue(any(a['kind']=='route' for a in store.snapshot(staff)['alerts']))
             code, state, _ = http(store, 'GET', '/api/state', staff_token)
-            self.assertEqual(code, 200)
+            self.assertEqual(code, 401)
+            state=store.snapshot(staff)
             self.assertTrue(state['matching']['neural'])
             self.assertFalse(state['matching']['automatic_matching'])
 

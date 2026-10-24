@@ -1,0 +1,29 @@
+{
+  "platform": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3",
+  "dependencies": {
+    "torch": "2.14.1+cpu",
+    "torchvision": "0.29.1+cpu",
+    "transformers": "4.57.6",
+    "numpy": "2.5.2",
+    "Pillow": "12.3.0"
+  },
+  "engine": {
+    "name": "DINOv2 small · нейросетевое сопоставление",
+    "neural": true,
+    "signature": "dinov2-small:ed25f3a31f01632728cabb09d1542f84ab7b0056:mobile:letterbox-cls-patch-v2:336",
+    "device": "cpu",
+    "detector": "mobile",
+    "automatic_matching": false,
+    "resolution": 336,
+    "detail": "Экспериментальная модель; сходство не является вероятностью."
+  },
+  "baseline_peak_mib": 16.38,
+  "model_load_peak_mib": 496.95,
+  "demo_seed_peak_mib": 496.95,
+  "real_photos": 15,
+  "real_photos_peak_mib": 796.8,
+  "max_16mp_photo_peak_mib": 796.8,
+  "elapsed_seconds": 29.74,
+  "scope": "One process, sequential inference; peak RSS, not container cgroup memory. HTTP not included."
+}

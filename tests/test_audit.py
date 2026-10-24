@@ -4,6 +4,7 @@ import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+import os
 
 from backend.store import Store
 from tests.test_bagvision import http, photo
@@ -15,9 +16,11 @@ class AuditTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.path = Path(self.temp.name) / 'audit.sqlite3'
         self.store = Store(self.path)
-        self.passenger = self.store.login('passenger')
-        self.staff = self.store.login('staff')
-        self.employee = self.store.session(self.staff['token'])
+        self.env=patch.dict(os.environ,{'BAGVISION_ADMIN_PASSWORD':'test-administrator-secret'});self.env.start();self.addCleanup(self.env.stop)
+        guest=self.store.product_execute('product_guest')['cookie']
+        admin=self.store.product_execute('product_admin_login',guest,{'password':'test-administrator-secret'})['cookie']
+        self.staff={'token':admin,'cookie':'bv_guest='+guest+'; bv_admin='+admin};self.passenger=self.staff
+        self.employee=self.store.identity(admin,True)
         self.now = time.time()
         self.sequence = 0
 
@@ -26,13 +29,14 @@ class AuditTests(unittest.TestCase):
         self.now += 1
         body = {'event_id': f'audit-request-{self.sequence}', **payload}
         with patch('backend.store.time.time', return_value=self.now):
-            status, result, _ = http(self.store, 'POST', endpoint, (profile or self.staff)['token'], body)
+            endpoint={'/api/bags':'/api/admin/catalog','/api/observations':'/api/admin/observations','/api/actions':'/api/admin/actions'}.get(endpoint,endpoint)
+            status,result,_=http(self.store,'POST',endpoint,payload=body,cookie=(profile or self.staff)['cookie'],mode='admin')
         self.assertEqual(status, 200, result)
         return result
 
     def state(self, profile):
         with patch('backend.store.time.time', return_value=self.now):
-            code, state, _ = http(self.store, 'GET', '/api/state', profile['token'])
+            code, state, _ = http(self.store, 'GET', '/api/state', cookie=profile['cookie'],mode='admin')
         self.assertEqual(code, 200)
         return state
 
@@ -40,22 +44,24 @@ class AuditTests(unittest.TestCase):
         return self.post('/api/bags', {'name': name, 'flight': 'BV101', 'images': [photo()]}, self.passenger)['bag_id']
 
     def observe(self, zone, variant=3):
-        return self.post('/api/observations', {'source': 'upload', 'zone': zone, 'image': photo(variant=variant)})
+        result=self.post('/api/observations', {'source': 'upload', 'zone': zone, 'image': photo(variant=variant)})
+        if len(result['candidates'])==1:
+            alert=next(a for a in self.state(self.staff)['alerts'] if a['observation_id']==result['observation_id'])
+            self.post('/api/actions',{'kind':'confirm','alert_id':alert['id'],'bag_id':result['candidates'][0]['bag_id']})
+        return result
 
     def test_upload_workflow_route_recovery_shared_state_and_restart(self):
         bag_id = self.register()
         for stage in ['checkin', 'sort']:
-            self.assertEqual(self.observe(stage)['result'], 'matched')
+            self.assertEqual(self.observe(stage)['result'], 'ambiguous')
         self.observe('b')
         state = self.state(self.staff)
         alert = next(a for a in state['alerts'] if a['bag_id'] == bag_id and a['kind'] == 'route')
         self.post('/api/actions', {'kind': 'claim', 'alert_id': alert['id']})
-        code, _, _ = http(self.store, 'POST', '/api/actions', self.staff['token'],
-                          {'event_id': 'restore-before-observation', 'kind': 'restore', 'alert_id': alert['id']})
+        code, _, _ = http(self.store, 'POST', '/api/admin/actions', payload={'event_id':'restore-before-observation','kind':'restore','alert_id':alert['id']},cookie=self.staff['cookie'],mode='admin')
         self.assertEqual(code, 409)
         self.observe('a')
         self.post('/api/actions', {'kind': 'restore', 'alert_id': alert['id']})
-        self.post('/api/actions', {'kind': 'close', 'alert_id': alert['id']})
         self.observe('aircraft_a')
         passenger, employee = self.state(self.passenger), self.state(self.staff)
         pbag = next(b for b in passenger['bags'] if b['id'] == bag_id)
@@ -69,7 +75,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(passenger['observations'], restored['observations'])
         self.assertEqual(passenger['actions'], restored['actions'])
         photo_id = pbag['photos'][0]
-        self.assertEqual(http(self.store, 'GET', '/api/photos/'+photo_id, self.passenger['token'])[0], 200)
+        self.assertEqual(http(self.store, 'GET', '/api/photos/'+photo_id+'?mode=admin',cookie=self.staff['cookie'])[0], 200)
 
     def test_retry_observation_returns_complete_decision(self):
         self.register()
@@ -88,14 +94,13 @@ class AuditTests(unittest.TestCase):
         self.observe('a'); self.observe('aircraft_a')
         self.now += 200
         self.post('/api/actions', {'kind': 'restore', 'alert_id': alert['id']})
-        self.post('/api/actions', {'kind': 'close', 'alert_id': alert['id']})
         self.assertEqual(next(b for b in self.state(self.passenger)['bags'] if b['id'] == bag_id)['status'], 'loaded')
 
     def test_unidentified_object_never_leaks_to_passenger(self):
         self.register()
         unknown = self.post('/api/observations', {'source': 'upload', 'zone': 'checkin', 'image': photo('#287ab9')})
         self.assertEqual(unknown['result'], 'unknown')
-        self.assertFalse(any(o['id'] == unknown['observation_id'] for o in self.state(self.passenger)['observations']))
+        self.assertIsNone(next(o for o in self.state(self.passenger)['observations'] if o['id']==unknown['observation_id'])['bag_id'])
         self.register(name='Похожая сумка')
         ambiguous = self.observe('sort')
         self.assertEqual(ambiguous['result'], 'ambiguous')

@@ -1,0 +1,3 @@
+# Isolated test tooling only. Production dependencies are unchanged.
+fastapi==0.117.1
+httpx==0.28.1

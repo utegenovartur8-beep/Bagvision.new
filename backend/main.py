@@ -1,17 +1,18 @@
 """BagVision demo HTTP server, for local use or a single hosted instance."""
 import argparse
+import errno
 import json
 import logging
 import mimetypes
 import os
-import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from .store import Store, DomainError
 from .engines import MODEL_ROOT, build_engine
+from .service import API_CONTRACT, LocalGateway, handle
+from .public_site import PUBLIC_FILES
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_BODY = 29 * 1024 * 1024
@@ -24,23 +25,21 @@ class Handler(BaseHTTPRequestHandler):
         # Never log media query parameters (they contain a short-lived demo token).
         logging.info("%s %s", self.command, urlparse(self.path).path)
 
-    def send(self, code, data, content_type="application/json; charset=utf-8"):
+    def send(self, code, data, content_type="application/json; charset=utf-8", extra=None):
         raw = json.dumps(data, ensure_ascii=False).encode() if content_type.startswith("application/json") else data
         self.send_response(code)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-BagVision-API", API_CONTRACT)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("Permissions-Policy", "camera=(self), microphone=()")
+        self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        for key,value in (extra or {}).items():
+            if key.lower()!='x-bagvision-api':self.send_header(key,value)
         self.end_headers()
         self.wfile.write(raw)
-
-    def session(self, media=False):
-        token = self.headers.get("Authorization", "").removeprefix("Bearer ")
-        if media and not token:
-            token = parse_qs(urlparse(self.path).query).get("token", [""])[0]
-        return self.server.store.session(token)
 
     def body(self):
         try:
@@ -67,34 +66,20 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/health":
                     with store.db() as db:
                         db.execute("SELECT id FROM bags LIMIT 1").fetchone()
-                    return self.send(200, {"ok": True, "mode": "demo"})
-                if path == "/api/state":
-                    return self.send(200, store.snapshot(self.session()))
-                if path.startswith("/api/bags/"):
-                    session = self.session()
-                    bag_id = path.rsplit("/", 1)[1]
-                    with store.db() as db:
-                        store.allowed_bag(db, bag_id, session)
-                    return self.send(200, next(b for b in store.snapshot(session)["bags"] if b["id"] == bag_id))
-                if path.startswith("/api/photos/"):
-                    return self.send(200, store.photo(path.rsplit("/", 1)[1], self.session(media=True)), "image/jpeg")
-                if path.startswith("/api/"):
-                    raise DomainError("Метод не найден.", 404)
-                allowed = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
+                    return self.send(200, {"ok": True, "mode": "demo", "api_contract":API_CONTRACT,"pid":os.getpid()})
+                if path.startswith('/api/'):
+                    data,extra=handle(LocalGateway(store),method,self.path,{k.lower():v for k,v in self.headers.items()})
+                    return self.send(200,data,'image/jpeg' if isinstance(data,bytes) else 'application/json; charset=utf-8',extra)
+                allowed = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/camera.js": "camera.js", "/region.js": "region.js", "/style.css": "style.css", "/favicon.svg": "favicon.svg"}
+                allowed.update(PUBLIC_FILES)
                 if path not in allowed:
                     raise DomainError("Страница не найдена.", 404)
                 file = ROOT / "frontend" / allowed[path]
                 return self.send(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream")
             if method == "POST":
                 payload = self.body()
-                if path == "/api/demo/login":
-                    return self.send(200, store.login(payload.get("profile")))
-                session = self.session()
-                routes = {"/api/bags": store.register, "/api/observations": store.observe, "/api/actions": store.perform,
-                          "/api/demo": store.demo_control, "/api/settings": store.settings}
-                if path not in routes:
-                    raise DomainError("Метод не найден.", 404)
-                return self.send(200, routes[path](payload, session))
+                data,extra=handle(LocalGateway(store),method,self.path,{k.lower():v for k,v in self.headers.items()},payload)
+                return self.send(200,data,extra=extra)
             raise DomainError("Метод не поддерживается.", 405)
         except DomainError as e:
             self.send(e.status, {"error": e.message})
@@ -112,9 +97,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def create_server(path, port=8000, host="127.0.0.1", engine=None):
-    store = Store(path, engine=engine)
     server = ThreadingHTTPServer((host, port), Handler)
-    server.store = store
+    try:server.store = Store(path, engine=engine)
+    except Exception:
+        server.server_close()
+        raise
     server.daemon_threads = True
     return server
 
@@ -153,27 +140,15 @@ def main():
                               model_dir=args.model_dir, allow_auto=args.allow_auto_match, resolution=args.resolution)
         server = create_server(args.db, args.port, args.host, engine=engine)
     except (RuntimeError, ValueError, OSError) as exc:
+        if isinstance(exc,OSError) and exc.errno==errno.EADDRINUSE:
+            raise SystemExit(f'Порт {args.port} уже занят. Остановите прежний BagVision (Ctrl+C в его терминале), затем повторите запуск. Старый процесс не обновляет Python-код автоматически.') from None
         raise SystemExit(f'Не удалось запустить BagVision: {exc}') from exc
-    stop = threading.Event()
-
-    def clock_loop():
-        previous = time.monotonic()
-        while not stop.wait(1):
-            now = time.monotonic()
-            try:
-                server.store.tick(min(5, now - previous))
-            except Exception:
-                logging.exception("Background tick failed")
-            previous = now
-
-    threading.Thread(target=clock_loop, daemon=True).start()
-    print(f"BagVision слушает {args.host}:{server.server_port} · демонстрационная версия, общие тестовые профили", flush=True)
+    print(f"BagVision слушает {args.host}:{server.server_port} · PID {os.getpid()} · API {API_CONTRACT} · {ROOT}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        stop.set()
         server.server_close()
 
 
