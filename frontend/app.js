@@ -37,6 +37,7 @@ const time = ts=>{if(!ts)return '—';const date=new Date(ts*1000);const clock=d
 const age = seconds=>seconds==null?'нет наблюдений':seconds<60?`${Math.floor(seconds)} с назад`:seconds<3600?`${Math.floor(seconds/60)} мин назад`:`${Math.floor(seconds/3600)} ч назад`;
 const zone = id=>state.zones.find(z=>z.id===id)?.name||'Не наблюдался';
 const flight = bag=>state.flights.find(f=>f.id===bag.flight);
+const plural = (n,one,few,many)=>{const d=n%10,h=n%100;return n+' '+(d===1&&h!==11?one:d>=2&&d<=4&&(h<12||h>14)?few:many);};
 const photoURL=id=>`/api/photos/${encodeURIComponent(id)}?mode=${mode==='admin'?'admin':'user'}`;
 function demoPhoto(id){return Boolean(id&&(state?.bags?.some(b=>b.demo&&b.photos.includes(id))||state?.observations?.some(o=>o.demo&&o.photo_id===id)));}
 function photoSrc(id){const url=photoURL(id);return photoAttempts.has(id)?url+(url.includes('?')?'&':'?')+'retry='+photoAttempts.get(id):url;}
@@ -187,7 +188,7 @@ function workspace(){
 function table(){
  const bags=state.bags.filter(b=>!filters.search||`${b.name} ${b.id}`.toLocaleLowerCase('ru').includes(filters.search.toLocaleLowerCase('ru')));
  setHTML('#bag-list',state.bags.length?`<div class="bag-picker"><label class="search-field">${icon('search')}<input id="search" placeholder="Найти сумку" aria-label="Поиск сумки"></label><div id="bag-choices" class="bag-choices"></div></div>`:'');
- setHTML('#bag-choices',bags.map(b=>`<button class="bag-choice ${b.id===selectedBag?'selected':''}" data-bag="${b.id}" data-focus="bag-${b.id}" aria-pressed="${b.id===selectedBag}">${img(b.photos[0],b.name,'candidate-photo')}<span><strong>${esc(b.name)}</strong><small>${esc(flight(b)?.number||'Без рейса')} · ${b.photos.length} ракурсов${b.catalog?.status==='error'?' · Не готов к поиску':mode==='admin'&&!b.catalog?' · Архив, не в поиске':''}</small></span></button>`).join('')||'<p>Сумка не найдена. Измените запрос.</p>');
+ setHTML('#bag-choices',bags.map(b=>`<button class="bag-choice ${b.id===selectedBag?'selected':''}" data-bag="${b.id}" data-focus="bag-${b.id}" aria-pressed="${b.id===selectedBag}">${img(b.photos[0],b.name,'candidate-photo')}<span><strong>${esc(b.name)}</strong><small>${esc(flight(b)?.number||'Без рейса')} · ${plural(b.photos.length,'ракурс','ракурса','ракурсов')}${b.catalog?.status==='error'?' · Не готов к поиску':mode==='admin'&&!b.catalog?' · Архив, не в поиске':''}</small></span></button>`).join('')||'<p>Сумка не найдена. Измените запрос.</p>');
 }
 function timeline(b,obs){
  const f=flight(b);if(!f)return '<p class="card-note">Отметок маршрута пока нет</p>';const stages=[['checkin','Приём'],['sort','Сортировка'],[f.zone,'Зона погрузки'],[f.aircraft,'На борту']];
