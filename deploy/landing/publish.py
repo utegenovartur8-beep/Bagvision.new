@@ -288,7 +288,7 @@ def verify(url, password=None):
     health = request('/api/health', label='https.verify.health')
     with diag.stage('https.verify.health_result'):
         assert health['ok'] is True
-    for path, marker, label in [('/', 'Находите багаж', 'https.verify.landing'), ('/concept', 'демонстрационные данные', 'https.verify.concept')]:
+    for path, marker, label in [('/', 'Сотрудник находит сумку', 'https.verify.landing'), ('/concept', 'демонстрационные данные', 'https.verify.concept')]:
         with diag.stage(label):
             with client.open(url + path, timeout=60) as response:
                 text = response.read().decode()

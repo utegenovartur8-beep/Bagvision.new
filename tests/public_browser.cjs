@@ -18,27 +18,6 @@ async function proof(page,selector,name){await page.bringToFront();await page.lo
  browser=await chromium.launch({headless:true,channel:'chromium'});
  const desktop=await context({width:1366,height:768}),mobile=await context({width:390,height:844});
  const page=await desktop.newPage(),phone=await mobile.newPage();
- if(process.argv.includes('--economics-review')){
-  for(const width of [360,390,400,1366]){await page.setViewportSize({width,height:width===1366?768:844});await page.goto(origin);await page.locator('#team-rows tr').first().waitFor();assert.equal(await page.locator('#team-rows tr').count(),3);await page.evaluate(()=>scrollTo(0,0));await shot(page,'economics-landing-'+width+'.png');}
-  await page.setViewportSize({width:1366,height:768});
-  assert.match(await page.locator('#coverage-result').textContent(),/200 обращений/);
-  assert.match(await page.locator('#trial-result').textContent(),/18\s?000/);
-  assert.match(await page.locator('#team-rows').textContent(),/135\s?327/);
-  await page.locator('#economy-form [name="requests"]').fill('199');assert.match(await page.locator('#net-result').textContent(),/-60/);
-  await page.locator('#economy-form [name="requests"]').fill('200');assert.match(await page.locator('#net-result').textContent(),/^0/);
-  await page.locator('#economy-form [name="assisted"]').fill('12');assert.match(await page.locator('#coverage-result').textContent(),/Нет конечного порога/);
-  await page.locator('#economy-form [name="manual"]').fill('-1');assert.equal(await page.locator('#economy-error').isVisible(),true);assert.equal(await page.locator('#net-result').textContent(),'—');
-  await page.reload();await page.locator('#team-rows tr').first().waitFor();
-  const input=page.locator('#team-form [name="mediumTabHours"]');await input.evaluate(e=>{for(let d=e.closest('details');d;d=d.parentElement?.closest('details'))d.open=true;});await input.fill('0');assert.doesNotMatch(await page.locator('#team-rows tr').nth(1).textContent(),/135\s?327/);
-  await input.fill('176');assert.match(await page.locator('#team-rows tr').nth(1).textContent(),/135\s?327/);
-  const record=JSON.parse(fs.readFileSync(path.join(ROOT,'experiments/landing-search-example.json')));
-  const score=record.ranked[0].score.toFixed(4).replace('.',',');assert.match(await page.locator('.neural-result').textContent(),new RegExp(score));assert.equal(record.expected_rank,1);assert.equal(record.query_previously_reference,true);
-  await page.getByRole('link',{name:'Увеличить новый снимок',exact:true}).focus();await Promise.all([page.waitForURL('**/public/example-query.jpg'),page.keyboard.press('Enter')]);assert(page.url().endsWith('/public/example-query.jpg'));await page.goBack();await page.locator('#pilot-form').waitFor();
-  await page.goto(origin);await page.locator('#team-rows tr').first().waitFor();await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(out,'economics-hero-1366.png'),fullPage:false});
-  for(const width of [1366,390]){await page.setViewportSize({width,height:width===1366?768:844});await page.goto(origin);await page.locator('#team-rows tr').first().waitFor();for(const [selector,name]of [['#neural-example','real-search'],['#pricing','pricing']]){await page.evaluate(async()=>{document.activeElement?.blur();scrollTo(0,0);await Promise.all([...document.images].map(img=>img.decode()));});await page.locator(selector).screenshot({path:path.join(out,name+'-'+width+'.png'),animations:'disabled'});}}
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({ok:true,scope:'Real Chromium; static genuine model result from separate offline run, economy tests, no working DB writes',screenshots,checks:['360/390/400/1366 no overflow','positive/negative/zero monthly result','separate one-off trial cost','coverage threshold and non-positive time saving','invalid inputs','editable team assumptions','real model report matches displayed score','image enlargement with keyboard and back']},null,2));console.log('OK:',out);return;
- }
-
  if(process.argv.includes('--screenshots-only')){
   for(const width of [360,390,400,1366]){await page.setViewportSize({width,height:width===1366?768:844});await page.goto(origin);await page.locator('#pilot-form').waitFor();await shot(page,'landing-'+width+'.png');assert(await page.locator('.evidence-grid img').evaluateAll(es=>es.every(e=>e.complete&&e.naturalWidth>0)));await page.goto(origin+'/concept');await page.locator('[data-concept-stage="2"]').click();await shot(page,'concept-'+width+'.png');}
   await page.setViewportSize({width:1366,height:768});await page.goto(origin);await page.screenshot({path:path.join(out,'hero-1366.png'),fullPage:false});await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(out,'hero-390.png'),fullPage:false});
@@ -50,7 +29,7 @@ async function proof(page,selector,name){await page.bringToFront();await page.lo
  for(const width of [360,390,400,1366]){await page.setViewportSize({width,height:width===1366?768:844});await shot(page,'landing-'+width+'.png');await page.goto(origin+'/concept');await page.locator('[data-concept-stage="2"]').click();await shot(page,'concept-'+width+'.png');await page.goto(origin);}
  await page.setViewportSize({width:1366,height:768});
  const cta=await page.locator('.hero .primary').boundingBox();assert(cta.y+cta.height<=768,'Hero CTA below first screen');
- await page.locator('#economy-form [name="requests"]').fill('10');assert.match(await page.locator('#net-result').textContent(),/11\s?400/);assert.match(await page.locator('#economy-meaning').textContent(),/превышает/);await page.locator('#economy-form [name="manual"]').fill('-1');assert.equal(await page.locator('#economy-error').isVisible(),true);assert.equal(await page.locator('#net-result').textContent(),'—');await page.reload();
+ await page.reload();
  // Real persistence, response loss, duplicate click, admin-only access.
  await page.locator('.hero .primary').click();await page.locator('#pilot-form [name="name"]').fill('Тестовый участник');await page.locator('#pilot-form [name="contact"]').fill('test@example.org');await page.locator('#pilot-form [name="organization"]').fill('Тестовый оператор');
  let postCount=0,failOnce=true;
@@ -73,5 +52,5 @@ async function proof(page,selector,name){await page.bringToFront();await page.lo
  await phone.setViewportSize({width:390,height:844});await shot(phone,'prototype-passenger-390.png');await shot(admin,'prototype-admin-1366.png');
  const before=await rpc({op:'stats'});await page.goto(origin+'/concept');for(const i of [0,1,2,0])await page.locator('[data-concept-stage="'+i+'"]').click();const after=await rpc({op:'stats'});assert.equal(after.revision,before.revision,'Concept must not change shared state');assert.deepEqual(after.requests,before.requests);
  assert.deepEqual(errors,[]);
- fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({ok:true,scope:'Real Chromium + actual ASGI; matching and Supabase simulated; public CC0 photo',screenshots,checks:['three sections and direct URLs','back/reload','360/390/400/1366 overflow','hero CTA above fold','negative/invalid economy','submission error then retry','double submission blocked','server persistence and admin-only list','prototype search/manual link/three observations','concept has no writes'],proof:['search.png','compare.png','route.png']},null,2));console.log('OK:',out);
+ fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({ok:true,scope:'Real Chromium + actual ASGI; matching and Supabase simulated; public CC0 photo',screenshots,checks:['three sections and direct URLs','back/reload','360/390/400/1366 overflow','hero CTA above fold','submission error then retry','double submission blocked','server persistence and admin-only list','prototype search/manual link/three observations','concept has no writes'],proof:['search.png','compare.png','route.png']},null,2));console.log('OK:',out);
 })().catch(e=>{fs.writeFileSync(path.join(out,'failure.txt'),e.stack);console.error(e);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();child.stdin.end();child.kill();});

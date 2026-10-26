@@ -9,3 +9,4 @@
 /* Keep comparison headings and currency amounts readable on laptop screens. */
 .cost-table{table-layout:fixed;min-width:1000px}.cost-table th{overflow-wrap:normal}.cost-table th:first-child{width:24%}.cost-table th:last-child{width:28%}.cost-table th:not(:first-child):not(:last-child){width:12%}.cost-table td:nth-child(2),.cost-table td:nth-child(3),.cost-table td:nth-child(4),.cost-table td:nth-child(5){white-space:nowrap;overflow-wrap:normal}.skip:not(:focus){clip-path:inset(50%)}
 @media(max-width:700px){.cost-table{table-layout:auto;min-width:0}}
+.benefits.two{grid-template-columns:repeat(2,minmax(0,1fr))}.benefits ul{margin:0;padding-left:22px;color:var(--muted)}.benefits li+li{margin-top:8px}#pricing .price-card{max-width:760px}#status .muted{max-width:860px}@media(max-width:700px){.benefits.two{grid-template-columns:1fr}}
