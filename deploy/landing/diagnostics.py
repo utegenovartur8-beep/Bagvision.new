@@ -84,8 +84,15 @@ def stage(name):
 def http_failure(exc):
     # Parse an error discriminator in memory. Neither remote messages nor bodies
     # nor arbitrary discriminator values are ever logged.
+    raw = exc.read(16384)
+    text = raw.decode('utf-8', errors='replace')
+    if exc.code == 401 and (
+            'vercel.com/sso-api' in text or '_vercel/sso' in text
+            or ('Authentication Required' in text and 'Vercel' in text)):
+        return Failure('Уникальный адрес deployment защищён Vercel Deployment Protection. Проверяйте публичный production-домен; токены, ключи и административную защиту приложения менять не нужно.',
+                       401, 'VERCEL_DEPLOYMENT_PROTECTION')
     try:
-        body = json.loads(exc.read(16384))
+        body = json.loads(raw)
         error = body.get('error', body)
         code = error.get('code') if isinstance(error, dict) else None
     except (ValueError, OSError, AttributeError):

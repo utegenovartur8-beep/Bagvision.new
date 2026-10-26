@@ -110,5 +110,5 @@ async def page(path: str):
     if path.rstrip('/') in PAGES:
         return FileResponse(ROOT / 'frontend' / PAGES[path.rstrip('/')])
     if path.startswith('public/') and path[7:] in ASSETS:
-        return FileResponse(ROOT / 'frontend' / 'public' / path[7:])
+        return FileResponse(ROOT / 'frontend' / 'assets' / path[7:])
     return JSONResponse({'error': 'Страница не найдена.'}, status_code=404)

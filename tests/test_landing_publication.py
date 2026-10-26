@@ -49,6 +49,11 @@ class LandingPublicationTests(unittest.TestCase):
         self.assertFalse(project['tool']['uv']['package'])
         files = {p.name for p in self.files}
         self.assertTrue({'pyproject.toml', 'requirements.txt', 'app.py', 'vercel.json'}.issubset(files))
+        config = json.loads((source / 'vercel.json').read_text())
+        self.assertEqual(config['functions']['app.py']['includeFiles'], 'frontend/**')
+        for name in ('site.css', 'site.js', 'economics.js', 'backpack.jpg', 'example-query.jpg', 'example-reference.jpg'):
+            self.assertTrue((source / 'frontend/assets' / name).is_file())
+        self.assertFalse((source / 'frontend/public').exists())
 
     def test_pages_and_existing_lead_contract_with_isolated_remote(self):
         from fastapi.testclient import TestClient

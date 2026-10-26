@@ -23,6 +23,7 @@ SOURCE = ROOT / 'data/landing-publication/source'
 STATE = ROOT / 'data/landing-publication/project.json'
 NAME = 'bagvision-landing'
 PROTOTYPE = 'https://bagvision-neural-preview.vercel.app/'
+PUBLIC_ORIGIN = 'https://bagvision-landing.vercel.app'
 DEPENDENCIES = ('fastapi==0.117.1', 'numpy==2.2.6', 'Pillow==11.3.0')
 ENVIRONMENT_KEYS = {'SUPABASE_URL', 'SUPABASE_SECRET_KEY', 'SUPABASE_STORAGE_BUCKET', 'BAGVISION_ADMIN_PASSWORD'}
 
@@ -33,7 +34,7 @@ def prepare():
     for item in SOURCE.iterdir():
         shutil.rmtree(item) if item.is_dir() else item.unlink()
     front = SOURCE / 'frontend'
-    (front / 'public').mkdir(parents=True)
+    (front / 'assets').mkdir(parents=True)
     for name in ('landing.html', 'concept.html', 'pilot-requests.html'):
         content = (ROOT / 'frontend' / name).read_text()
         content = content.replace('href="/prototype"', f'href="{PROTOTYPE}"')
@@ -48,10 +49,10 @@ def prepare():
         content = (ROOT / 'frontend' / name).read_text()
         if name == 'pilot-requests.js':
             content = content.replace('Откройте прототип, войдите и вернитесь на эту страницу.', 'Введите пароль в форме на этой странице.')
-        (front / 'public' / name).write_text(content)
+        (front / 'assets' / name).write_text(content)
     for name in ('backpack.jpg', 'example-query.jpg', 'example-reference.jpg'):
-        shutil.copy2(ROOT / 'frontend/public-assets' / name, front / 'public' / name)
-    shutil.copy2(HERE / 'admin-login.js', front / 'public/admin-login.js')
+        shutil.copy2(ROOT / 'frontend/public-assets' / name, front / 'assets' / name)
+    shutil.copy2(HERE / 'admin-login.js', front / 'assets/admin-login.js')
     shutil.copy2(HERE / 'app.py', SOURCE / 'app.py')
     shutil.copy2(ROOT / 'deploy/vercel-probe/supabase_store.py', SOURCE / 'supabase_store.py')
     (SOURCE / 'backend').mkdir()
@@ -64,7 +65,7 @@ def prepare():
         '[project]\nname="bagvision-landing"\nversion="0.1.0"\nrequires-python=">=3.12,<3.13"\n'
         + 'dependencies = ' + json.dumps(DEPENDENCIES) + '\n\n[tool.uv]\npackage = false\n')
     config = {'$schema': 'https://openapi.vercel.sh/vercel.json', 'framework': 'fastapi',
-              'functions': {'app.py': {'maxDuration': 60}}}
+              'functions': {'app.py': {'maxDuration': 60, 'includeFiles': 'frontend/**'}}}
     (SOURCE / 'vercel.json').write_text(json.dumps(config, indent=2) + '\n')
     files = [p for p in SOURCE.rglob('*') if p.is_file()]
     print(f'Prepared {len(files)} allowlisted files in {SOURCE}. No database, weights or secrets included.')
@@ -157,6 +158,10 @@ def save_deployment(project_id, deployment_id, state, bundle_hash=None):
     if bundle_hash is None and previous.get('deployment_id') == deployment_id:
         bundle_hash = previous.get('bundle_sha256')
     result = {'project_id': project_id, 'deployment_id': deployment_id, 'state': state}
+    if previous.get('deployment_id') == deployment_id:
+        for key in ('deployment_url', 'target'):
+            if key in previous:
+                result[key] = previous[key]
     if bundle_hash:
         result['bundle_sha256'] = bundle_hash
     path.write_text(json.dumps(result, indent=2) + '\n')
@@ -266,7 +271,7 @@ def diagnose():
             raise diag.Failure('Часть проверок не завершилась; причины и HTTP-статусы указаны выше по этапам. Изменения облачных ресурсов и данных не выполнялись.')
 
 
-def verify(url, password):
+def verify(url, password=None):
     import http.cookiejar
     import uuid
     jar = http.cookiejar.CookieJar()
@@ -314,6 +319,9 @@ def verify(url, password):
     repeated = request('/api/pilot-requests', payload, label='https.verify.lead_repeat')
     with diag.stage('https.verify.lead_idempotency'):
         assert saved['saved'] and repeated == saved
+    if password is None:
+        print('Публичные страницы, файлы, закрытый доступ и повторное сохранение одной заявки проверены. Административный вход не выполнялся.', flush=True)
+        return
     request('/api/session', {}, label='https.verify.admin_session')
     logged_in = request('/api/admin/login', {'password': password}, label='https.verify.admin_login')
     with diag.stage('https.verify.admin_login_result'):
@@ -395,16 +403,28 @@ def publish(files, redeploy=False):
         if not isinstance(host, str) or not host.endswith('.vercel.app') or any(c in host for c in '/:@?#'):
             raise diag.Failure('Не подтверждён HTTPS-адрес deployment. Адрес из ответа не выводится.')
         url = 'https://' + host
-    verify(url, password)
+        record_file = STATE.parent / 'deployment.json'
+        record = json.loads(record_file.read_text())
+        record.update(deployment_url=url, target=state.get('target'))
+        record_file.write_text(json.dumps(record, indent=2) + '\n')
     domains = api.call('GET', '/v9/projects/' + project['id'] + '/domains', stage_name='landing.domains')['domains']
     with diag.stage('landing.canonical_address'):
         domain = next((item['name'] for item in domains if item['name'] == NAME + '.vercel.app'), None)
         if not domain:
-            raise diag.Failure('Deployment готов, но основной домен лендинга не назначен.')
+            raise diag.Failure('Основной домен лендинга не назначен. Новая сборка для исправления назначения не требуется.')
         canonical = 'https://' + domain
-        with urllib.request.urlopen(canonical, timeout=60) as response:
-            if 'Находите багаж' not in response.read().decode():
-                raise diag.Failure('Главная основного домена не содержит лендинг.')
+        if canonical != PUBLIC_ORIGIN:
+            raise diag.Failure('Не подтверждён публичный домен отдельного лендинга.')
+    alias = api.call('GET', '/v4/aliases/' + domain, stage_name='landing.production_alias')
+    with diag.stage('landing.production_assignment'):
+        assigned = (alias.get('deployment') or {}).get('id') or alias.get('deploymentId')
+        if assigned != deployment_id:
+            raise diag.Failure('Публичный домен ещё не указывает на проверяемый deployment. Назначьте существующую сборку production; повторная сборка не требуется.')
+        if state.get('target') != 'production':
+            raise diag.Failure('Не подтверждено production-назначение проверяемой сборки. Новая сборка автоматически не создаётся.')
+    # Generated deployment URLs may require Vercel login even for production.
+    # Public verification must never use that protected URL or bypass headers.
+    verify(canonical, password)
     print('Published landing: ' + canonical)
     print('Concept: ' + canonical + '/concept')
     print('Admin inbox: ' + canonical + '/pilot-requests')
@@ -415,6 +435,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--publish', action='store_true', help='Create a separate landing or resume checks of its existing deployment.')
     parser.add_argument('--redeploy', action='store_true', help='With --publish: deploy changed sources to the existing landing project. Identical bundles resume their existing deployment.')
+    mode.add_argument('--verify-public', action='store_true', help='Verify production-domain pages/assets and save one idempotent test lead; no Vercel credentials or deployment changes.')
     mode.add_argument('--diagnose', action='store_true', help='Read-only checks: Vercel/team/project/deployments, Supabase and public HTTPS. No cloud/data writes.')
     args = parser.parse_args()
     if args.redeploy and not args.publish:
@@ -423,7 +444,9 @@ def main():
     try:
         with diag.stage('local.prepare'):
             files = prepare()
-        if args.diagnose:
+        if args.verify_public:
+            verify(PUBLIC_ORIGIN)
+        elif args.diagnose:
             diagnose()
         elif args.publish:
             publish(files, redeploy=args.redeploy)

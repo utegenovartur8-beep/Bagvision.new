@@ -101,7 +101,11 @@ class LandingDiagnosticTests(unittest.TestCase):
         class API:
             def call(self, method, path, payload=None, **kwargs):
                 calls.append(method)
-                return {'readyState': 'READY', 'url': 'test-landing.vercel.app'}
+                if path.endswith('/domains'):
+                    return {'domains': [{'name': 'bagvision-landing.vercel.app'}]}
+                if path.startswith('/v4/aliases/'):
+                    return {'deployment': {'id': 'existing-deployment'}}
+                return {'readyState': 'READY', 'target': 'production', 'url': 'test-landing.vercel.app'}
 
         with tempfile.TemporaryDirectory() as folder, patch.object(publisher, 'STATE', Path(folder) / 'project.json'), \
                 patch.object(publisher, 'credentials', return_value=API()), \
@@ -111,7 +115,7 @@ class LandingDiagnosticTests(unittest.TestCase):
                 patch.object(publisher, 'verify', side_effect=diag.Failure('Runtime failed', 500)), \
                 redirect_stdout(io.StringIO()), self.assertRaises(diag.Failure):
             publisher.publish([])
-        self.assertEqual(calls, ['GET'])
+        self.assertEqual(calls, ['GET', 'GET', 'GET'])
 
     def test_diagnose_continues_supabase_and_https_after_vercel_denial(self):
         with patch.object(publisher, 'credentials', side_effect=diag.Failure('Denied', 401)), \
@@ -138,7 +142,11 @@ class LandingDiagnosticTests(unittest.TestCase):
                     assert self_payload['meta']['bagvisionLandingBundle']
                     return {'id': 'corrected-deployment'}
                 if path == '/v13/deployments/corrected-deployment':
-                    return {'readyState': 'READY', 'url': 'corrected-landing.vercel.app'}
+                    return {'readyState': 'READY', 'target': 'production', 'url': 'corrected-landing.vercel.app'}
+                if path.endswith('/domains'):
+                    return {'domains': [{'name': 'bagvision-landing.vercel.app'}]}
+                if path.startswith('/v4/aliases/'):
+                    return {'deployment': {'id': 'corrected-deployment'}}
                 raise AssertionError('Unexpected cloud mutation or lookup')
 
         api = API()
@@ -149,7 +157,7 @@ class LandingDiagnosticTests(unittest.TestCase):
                 patch.object(publisher, 'inspect_vercel', side_effect=[(project, {'uid': 'broken-deployment'}), (project, {'uid': 'corrected-deployment'})]), \
                 patch.object(publisher, 'hidden', return_value='test-password-at-least-12'), \
                 patch.object(publisher, 'check_supabase') as supabase, \
-                patch.object(publisher, 'verify', side_effect=diag.Failure('Verification stop', 500)), \
+                patch.object(publisher, 'verify', side_effect=diag.Failure('Verification stop', 500)) as verifier, \
                 redirect_stdout(io.StringIO()):
             for _ in range(2):
                 with self.assertRaises(diag.Failure):
@@ -158,6 +166,7 @@ class LandingDiagnosticTests(unittest.TestCase):
             self.assertEqual(recorded['deployment_id'], 'corrected-deployment')
             self.assertTrue(recorded['bundle_sha256'])
             supabase.assert_not_called()  # Existing server-side keys are retained.
+            self.assertTrue(all(call.args[0] == 'https://bagvision-landing.vercel.app' for call in verifier.call_args_list))
         writes = [(method, path) for method, path, _ in calls if method != 'GET']
         self.assertEqual(writes, [('POST', '/v13/deployments')])
 
@@ -167,6 +176,14 @@ class LandingDiagnosticTests(unittest.TestCase):
                 redirect_stdout(io.StringIO()), self.assertRaises(diag.Failure):
             publisher.publish([], redeploy=True)
         credentials.return_value.call.assert_not_called()
+
+    def test_vercel_login_html_is_protection_and_never_printed(self):
+        raw = b'<title>Authentication Required</title>Vercel PRIVATE-TOKEN'
+        error = urllib.error.HTTPError('https://generated.vercel.app/api/health', 401, 'Unauthorized', {'Content-Type': 'text/html'}, io.BytesIO(raw))
+        result = diag.http_failure(error)
+        self.assertEqual(result.status, 401)
+        self.assertEqual(result.code, 'VERCEL_DEPLOYMENT_PROTECTION')
+        self.assertNotIn('PRIVATE-TOKEN', result.reason)
 
 
 if __name__ == '__main__':
